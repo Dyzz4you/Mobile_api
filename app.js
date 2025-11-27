@@ -1,0 +1,29 @@
+const express = require('express');
+const cors = require('cors');
+const db = require('./config/db');
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Routes
+app.use('/api/users', require('./routes/users'));
+app.use('/api/checkpoint', require('./routes/checkpoint'));
+app.use('/api/patrol_time', require('./routes/patrolTime'));
+app.use('/api/routes', require('./routes/routes'));
+app.use('/api/factories', require('./routes/factories'));
+app.use('/api/companies', require('./routes/companies'));
+
+// Tes koneksi database (callback style)
+db.query('SELECT 1', (err) => {
+  if (err) {
+    console.error('❌ Database connection failed:', err);
+  } else {
+    console.log('✅ Database connected & query test success');
+  }
+});
+
+// Jalankan server
+const PORT = 3000;
+app.listen(PORT, () => console.log(`✅ Server running on port ${PORT}`));
