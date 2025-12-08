@@ -10,9 +10,11 @@ router.get('/', (req, res) => {
     SELECT 
       p.*, 
       c.name,
-      c.code
+      c.code,
+      u.username AS user_name
     FROM patrol_time p
     LEFT JOIN checkpoints c ON p.checkpoint_id = c.id
+    LEFT JOIN users u ON p.user_id = u.id
     WHERE p.deleted_at IS NULL
     ORDER BY p.patrol_at DESC
   `;
@@ -33,9 +35,11 @@ router.get('/user_id/:user_id', (req, res) => {
     SELECT 
       p.*, 
       c.name,
-      c.code
+      c.code,
+      u.username AS user_name
     FROM patrol_time p
     LEFT JOIN checkpoints c ON p.checkpoint_id = c.id
+    LEFT JOIN users u ON p.user_id = u.id
     WHERE p.user_id = ? AND p.deleted_at IS NULL
     ORDER BY p.patrol_at DESC
   `;
@@ -56,9 +60,11 @@ router.get('/:id', (req, res) => {
     SELECT 
       p.*, 
       c.name,
-      c.code
+      c.code,
+      u.username AS user_name
     FROM patrol_time p
     LEFT JOIN checkpoints c ON p.checkpoint_id = c.id
+    LEFT JOIN users u ON p.user_id = u.id
     WHERE p.id = ? AND p.deleted_at IS NULL
   `;
 
