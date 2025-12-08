@@ -2,21 +2,27 @@ const express = require('express');
 const router = express.Router();
 const connection = require('../config/db');
 
-// ⭐ GET user by USERNAME untuk login
+
+// ======================================================
+// 🔵 GET USER BY USERNAME (LOGIN & PROFILE)
+//     Sudah JOIN companies + factories
+// ======================================================
 router.get('/by-username/:username', (req, res) => {
   const username = req.params.username;
 
-  console.log("Username dari FE:", username);
-
   const sql = `
-    SELECT * FROM users 
-    WHERE username = ? AND deleted_at IS NULL
+    SELECT 
+      u.*,
+      c.name AS company_name,
+      f.name AS factory_name
+    FROM users u
+    LEFT JOIN companies c ON u.company_id = c.id
+    LEFT JOIN factories f ON u.factory_id = f.id
+    WHERE u.username = ? AND u.deleted_at IS NULL
   `;
 
-  connection.query(sql, [username], (err, results) => {   // ✅ benar
-    console.log("Query result:", results);
-
-    if (err) return res.status(500).json({ error: err });
+  connection.query(sql, [username], (err, results) => {
+    if (err) return res.status(500).json({ error: err.sqlMessage });
 
     if (results.length === 0) {
       return res.status(404).json({ message: 'User tidak ditemukan' });
@@ -27,16 +33,19 @@ router.get('/by-username/:username', (req, res) => {
 });
 
 
-// 🟢 CREATE User
+// ======================================================
+// 🟢 CREATE USER
+// ======================================================
 router.post('/', function (req, res) {
-  const { username, password, email, company_id, factory_id } = req.body;
+  const { username, password, email, company_id, factory_id, role, is_active } = req.body;
 
   const sql = `
-    INSERT INTO users (username, password, email, company_id, factory_id, is_active)
-    VALUES (?, ?, ?, ?, ?, 'Y')
+    INSERT INTO users 
+      (username, password, email, company_id, factory_id, role, is_active)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
   `;
 
-  connection.query(sql, [username, password, email, company_id, factory_id], function (err, result) {
+  connection.query(sql, [username, password, email, company_id, factory_id, role || 'user', is_active || 'Y'], function (err, result) {
     if (err) {
       return res.status(500).json({
         status: false,
@@ -47,13 +56,16 @@ router.post('/', function (req, res) {
       return res.status(201).json({
         status: true,
         message: 'User berhasil ditambahkan',
-        data: { id: result.insertId, username, email }
+        data: { id: result.insertId, username, email, role, is_active }
       });
     }
   });
 });
 
-// 🔵 READ Semua User
+
+// ======================================================
+// 🔵 GET ALL USERS
+// ======================================================
 router.get('/', function (req, res) {
   connection.query('SELECT * FROM users ORDER BY id DESC', function (err, rows) {
     if (err) {
@@ -71,10 +83,25 @@ router.get('/', function (req, res) {
   });
 });
 
-// 🟡 READ User by ID
+
+// ======================================================
+// 🔵 GET USER BY ID
+// ======================================================
 router.get('/:id', function (req, res) {
   const id = req.params.id;
-  connection.query('SELECT * FROM users WHERE id = ?', [id], function (err, rows) {
+
+  const sql = `
+    SELECT 
+      u.*,
+      c.name AS company_name,
+      f.name AS factory_name
+    FROM users u
+    LEFT JOIN companies c ON u.company_id = c.id
+    LEFT JOIN factories f ON u.factory_id = f.id
+    WHERE u.id = ?
+  `;
+
+  connection.query(sql, [id], function (err, rows) {
     if (err) {
       return res.status(500).json({ status: false, message: 'Error', error: err });
     }
@@ -85,33 +112,36 @@ router.get('/:id', function (req, res) {
   });
 });
 
-// ✏️ UPDATE User
+
+// ======================================================
+// ✏️ UPDATE USER
+//    – Jika password diisi → ganti password
+//    – Jika tidak → update tanpa password
+// ======================================================
 router.put('/:id', function (req, res) {
   const id = req.params.id;
-  const { username, email, is_active, password } = req.body;
+  const { username, email, is_active, role, password } = req.body;
 
   let sql = '';
   let params = [];
 
   if (password && password.trim() !== '') {
-    // Jika password diisi → update semua termasuk password
     sql = `
       UPDATE users 
-      SET username=?, email=?, is_active=?, password=?
+      SET username=?, email=?, is_active=?, role=?, password=?
       WHERE id=?
     `;
-    params = [username, email, is_active, password, id];
+    params = [username, email, is_active, role, password, id];
   } else {
-    // Jika password tidak diisi → update tanpa password
     sql = `
       UPDATE users 
-      SET username=?, email=?, is_active=?
+      SET username=?, email=?, is_active=?, role=?
       WHERE id=?
     `;
-    params = [username, email, is_active, id];
+    params = [username, email, is_active, role, id];
   }
 
-  connection.query(sql, params, function (err, result) {
+  connection.query(sql, params, function (err) {
     if (err) {
       return res.status(500).json({ status: false, message: 'Gagal update user', error: err });
     }
@@ -119,15 +149,20 @@ router.put('/:id', function (req, res) {
   });
 });
 
-// ❌ DELETE User
+
+// ======================================================
+// ❌ DELETE USER
+// ======================================================
 router.delete('/:id', function (req, res) {
   const id = req.params.id;
-  connection.query('DELETE FROM users WHERE id=?', [id], function (err, result) {
+
+  connection.query('DELETE FROM users WHERE id=?', [id], function (err) {
     if (err) {
       return res.status(500).json({ status: false, message: 'Gagal menghapus user', error: err });
     }
     return res.status(200).json({ status: true, message: 'User berhasil dihapus' });
   });
 });
+
 
 module.exports = router;
