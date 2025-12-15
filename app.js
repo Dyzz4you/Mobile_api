@@ -18,12 +18,15 @@ app.use('/api/companies', require('./routes/companies'));
 // Tes koneksi database (callback style)
 db.query('SELECT 1', (err) => {
   if (err) {
-    console.error('❌ Database connection failed:', err);
+    console.error('Database connection failed:', err);
   } else {
-    console.log('✅ Database connected & query test success');
+    console.log('Database connected & query test success');
   }
 });
 
 // Jalankan server
 const PORT = 3000;
-app.listen(PORT, () => console.log(`✅ Server running on port ${PORT}`));
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+// app.listen(PORT, '0.0.0.0', () => 
+//   console.log(`Server running on http://0.0.0.0:${PORT}`)
+// );
